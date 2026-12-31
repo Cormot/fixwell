@@ -373,7 +373,7 @@ footer .logo svg{height:56px}
       <div class="sec-head">
         <p class="kicker">Get started</p>
         <h2>Request your free quote</h2>
-        <p>Tell us what you're planning. The form opens your email app with everything filled in — just press send.</p>
+        <p>Tell us what you're planning and send it straight to us — we'll reply with next steps.</p>
       </div>
       <div class="quote-grid">
         <div class="contact-card">
@@ -396,7 +396,11 @@ footer .logo svg{height:56px}
           </div>
         </div>
 
-        <form id="quoteForm" novalidate>
+        <form id="quoteForm" action="https://formsubmit.co/quotes@fixwell.top" method="POST" novalidate>
+          <input type="hidden" name="_subject" value="FixWell quote request">
+          <input type="hidden" name="_template" value="table">
+          <input type="hidden" name="_captcha" value="false">
+          <input type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none">
           <h3>Quote request</h3>
           <p class="sub">Fields marked * are required.</p>
           <div class="two">
@@ -427,7 +431,7 @@ footer .logo svg{height:56px}
             <button class="btn btn-amber" type="submit">Send quote request</button>
             <button class="btn btn-ghost" type="button" id="copyBtn">Copy details instead</button>
           </div>
-          <p class="form-note">Sending opens your email app addressed to FixWell with your details filled in. Prefer to talk? Call <a href="tel:+15874150175">(587) 415-0175</a>.</p>
+          <p class="form-note">Your request is sent directly to FixWell. Prefer to talk? Call <a href="tel:+15874150175">(587) 415-0175</a>.</p>
           <div id="formStatus" role="status" aria-live="polite"></div>
         </form>
       </div>
@@ -593,11 +597,45 @@ form.addEventListener('submit', function(e){
   var err = validate(d);
   if(err){ showStatus(err, false); return; }
   var subject = 'FixWell quote request — ' + d.service + ' (' + d.name + ')';
-  var mail = document.createElement('a');
-  mail.href = 'mailto:quotes@fixwell.top?subject=' +
-    encodeURIComponent(subject) + '&body=' + encodeURIComponent(summaryText(d));
-  document.body.appendChild(mail); mail.click(); document.body.removeChild(mail);
-  showStatus('Your email app should open with your quote request ready to send to FixWell. If nothing opens, use “Copy details instead” and email quotes@fixwell.top, or call (587) 415-0175.', true);
+  var submitBtn = form.querySelector('button[type="submit"]');
+  var originalLabel = submitBtn.textContent;
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'Sending…';
+  showStatus('Sending your quote request…', true);
+  var payload = {
+    name: d.name,
+    phone: d.phone,
+    email: d.email,
+    service: d.service,
+    project: d.project,
+    _subject: subject,
+    _replyto: d.email,
+    _template: 'table',
+    _captcha: 'false',
+    _honey: form.querySelector('[name="_honey"]').value
+  };
+  fetch('https://formsubmit.co/ajax/quotes@fixwell.top', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+    body: JSON.stringify(payload)
+  }).then(function(response){
+    return response.json().catch(function(){ return {}; }).then(function(result){
+      if(!response.ok || !(result.success === true || result.success === 'true')){
+        throw new Error(result.message || 'Direct submit failed');
+      }
+      form.reset();
+      showStatus('Quote request sent — thank you. We’ll reply to ' + d.email + ' with next steps. Prefer to talk sooner? Call (587) 415-0175.', true);
+    });
+  }).catch(function(){
+    var mail = document.createElement('a');
+    mail.href = 'mailto:quotes@fixwell.top?subject=' +
+      encodeURIComponent(subject) + '&body=' + encodeURIComponent(summaryText(d));
+    document.body.appendChild(mail); mail.click(); document.body.removeChild(mail);
+    showStatus('Direct sending didn’t go through, so your email app should open with your quote request ready to send to FixWell. If nothing opens, use “Copy details instead” and email quotes@fixwell.top, or call (587) 415-0175.', false);
+  }).then(function(){
+    submitBtn.disabled = false;
+    submitBtn.textContent = originalLabel;
+  });
 });
 
 document.getElementById('copyBtn').addEventListener('click', function(){
