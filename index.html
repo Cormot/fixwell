@@ -643,7 +643,7 @@ document.getElementById('copyBtn').addEventListener('click', function(){
   var err = validate(d);
   if(err){ showStatus(err, false); return; }
   var text = summaryText(d);
-  function done(){ showStatus('Copied. Paste it into an email to quotes@fixwell.top or a text to (587) 415-0175.', true); }
+  function done(){ showStatus('Copied. Paste it into an email to quotes@fixwell.top.', true); }
   if(navigator.clipboard && navigator.clipboard.writeText){
     navigator.clipboard.writeText(text).then(done, function(){ fallback(); });
   } else { fallback(); }
